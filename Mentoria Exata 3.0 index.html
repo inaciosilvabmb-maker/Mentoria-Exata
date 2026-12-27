@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mentoria Exata 3.0 — Física e Matemática</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        },
+                        amber: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Suavização de rolagem e barra de rolagem personalizada */
+        html { scroll-behavior: smooth; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Animação sutil para entrada de modais e notificações */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Notificação Toast Customizada (Substitui alert/confirm) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+    <!-- Cabeçalho Institucional -->
+    <header class="bg-navy-900 text-white shadow-lg sticky top-0 z-40 border-b border-navy-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo Minimalista (Átomo + Compasso) -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-md shadow-amber-500/20 text-navy-900">
+                        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="2.5"></circle>
+                            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"></ellipse>
+                            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"></ellipse>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                            Mentoria Exata <span class="text-xs font-semibold bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full border border-amber-500/30">3.0</span>
+                        </h1>
+                        <p class="text-[11px] text-slate-400 hidden sm:block">Física & Matemática • Alta Performance</p>
+                    </div>
+                </div>
+
+                <!-- Área do Usuário / Navegação -->
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <!-- Indicador de Conexão (Online Firestore vs Demonstração) -->
+                    <span id="db-status-badge" class="hidden md:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        Modo Demo
+                    </span>
+
+                    <!-- Exibido quando logado -->
+                    <div id="user-header-info" class="hidden flex items-center gap-3">
+                        <div class="text-right hidden sm:block">
+                            <p id="header-user-name" class="text-sm font-semibold text-white leading-tight">Carregando...</p>
+                            <p id="header-user-role" class="text-xs text-amber-400 font-medium capitalize">Aluno</p>
+                        </div>
+                        <button id="btn-logout" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-navy-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition border border-slate-700">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Sair</span>
+                        </button>
+                    </div>
+
+                    <!-- Exibido quando deslogado -->
+                    <button id="btn-open-auth" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-950 font-semibold text-sm transition shadow-md shadow-amber-500/20">
+                        <i data-lucide="user-circle" class="w-4 h-4"></i>
+                        <span>Acessar Portal</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner Hero Institucional -->
+    <section class="bg-navy-900 text-white relative overflow-hidden pb-16 pt-10 sm:pt-14">
+        <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#f59e0b_1px,transparent_1px)] [background-size:24px_24px]"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-navy-800 border border-slate-700 text-amber-400 text-xs font-semibold mb-6">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                Acompanhamento Individualizado em Exatas
+            </div>
+            <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight max-w-4xl mx-auto leading-tight mb-5">
+                Domine a <span class="text-amber-400">Física</span> e a <span class="text-amber-400">Matemática</span> com método científico.
+            </h2>
+            <blockquote class="max-w-2xl mx-auto text-slate-300 text-sm sm:text-base italic leading-relaxed border-l-2 border-amber-500 pl-4 py-1 text-left sm:text-center sm:border-l-0 sm:pl-0">
+                "O universo de cada pessoa é limitado pelo alcance do seu conhecimento e daquilo que ela compreende sobre o mundo."
+            </blockquote>
+        </div>
+    </section>
+
+    <!-- Conteúdo Principal (Alterna entre Landing / Visão Aluno / Visão Mentor) -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-20 pb-16">
+        
+        <!-- SEÇÃO 1: TELA DE BOAS-VINDAS / ACESSO (Quando não logado) -->
+        <div id="view-landing" class="space-y-12">
+            <!-- Card de Chamada para Ação -->
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 p-6 sm:p-10 text-center max-w-3xl mx-auto">
+                <h3 class="text-2xl font-bold text-navy-900 mb-3">Bem-vindo ao Portal Mentoria Exata 3.0</h3>
+                <p class="text-slate-600 mb-8 max-w-xl mx-auto">
+                    Agende suas sessões de mentoria, acompanhe o status de aprovação em tempo real e receba confirmações diretas pelo WhatsApp.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button onclick="openAuthModal('login', 'aluno')" class="px-6 py-3.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold transition flex items-center justify-center gap-2 shadow-lg">
+                        <i data-lucide="graduation-cap" class="w-5 h-5 text-amber-400"></i>
+                        Entrar como Aluno
+                    </button>
+                    <button onclick="openAuthModal('login', 'mentor')" class="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-navy-950 font-semibold transition flex items-center justify-center gap-2 shadow-lg">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                        Acesso do Mentor
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pilares da Mentoria -->
+            <div>
+                <div class="text-center mb-8">
+                    <span class="text-amber-600 font-semibold text-sm uppercase tracking-wider">Metodologia</span>
+                    <h3 class="text-2xl sm:text-3xl font-bold text-navy-900 mt-1">Os 3 Pilares da Mentoria Exata</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Pilar 1 -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md border border-slate-200 hover:border-amber-400 transition group">
+                        <div class="w-12 h-12 rounded-xl bg-navy-900 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                            <i data-lucide="repeat" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-navy-900 mb-2">Repetição Espaçada</h4>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            Revisões programadas no momento exato da curva do esquecimento, garantindo retenção de longo prazo para fórmulas, conceitos e teoremas.
+                        </p>
+                    </div>
+                    <!-- Pilar 2 -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md border border-slate-200 hover:border-amber-400 transition group">
+                        <div class="w-12 h-12 rounded-xl bg-navy-900 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                            <i data-lucide="message-circle-question" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-navy-900 mb-2">Diálogo Indutivo</h4>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            Em vez de apenas entregar respostas, conduzimos o raciocínio através de perguntas estratégicas para que você construa autonomia lógica.
+                        </p>
+                    </div>
+                    <!-- Pilar 3 -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md border border-slate-200 hover:border-amber-400 transition group">
+                        <div class="w-12 h-12 rounded-xl bg-navy-900 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                            <i data-lucide="brain-circuit" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="text-lg font-bold text-navy-900 mb-2">Neuroeducação Aplicada</h4>
+                        <p class="text-slate-600 text-sm leading-relaxed">
+                            Técnicas de gestão de carga cognitiva e resolução ativa de problemas baseadas em como o cérebro processa abstrações matemáticas e físicas.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEÇÃO 2: PAINEL DO ALUNO (Logado como Aluno) -->
+        <div id="view-aluno" class="hidden space-y-8 animate-fade-in">
+            <!-- Barra de Navegação / Alternância Rápida de Demo -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+                        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-navy-900">Área do Aluno</h2>
+                        <p class="text-xs text-slate-500">Solicite novas mentorias e acompanhe suas aprovações</p>
+                    </div>
+                </div>
+                <button onclick="switchDemoRole('mentor')" class="text-xs font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    Testar Visão do Mentor
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <!-- Formulário de Agendamento (Coluna Esquerda) -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 sticky top-24">
+                        <div class="flex items-center gap-2 mb-5 pb-3 border-b border-slate-100">
+                            <i data-lucide="calendar-plus" class="w-5 h-5 text-amber-500"></i>
+                            <h3 class="text-lg font-bold text-navy-900">Solicitar Nova Mentoria</h3>
+                        </div>
+
+                        <form id="form-agendamento" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Disciplina</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="disciplina" value="Física" class="peer sr-only" checked>
+                                        <div class="text-center py-2.5 px-3 rounded-xl border border-slate-300 peer-checked:border-amber-500 peer-checked:bg-amber-50 peer-checked:text-amber-900 font-semibold text-sm transition flex items-center justify-center gap-2">
+                                            <i data-lucide="atom" class="w-4 h-4"></i> Física
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="disciplina" value="Matemática" class="peer sr-only">
+                                        <div class="text-center py-2.5 px-3 rounded-xl border border-slate-300 peer-checked:border-amber-500 peer-checked:bg-amber-50 peer-checked:text-amber-900 font-semibold text-sm transition flex items-center justify-center gap-2">
+                                            <i data-lucide="sigma" class="w-4 h-4"></i> Matemática
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="input-topico" class="block text-sm font-medium text-slate-700 mb-1">Tópico / Assunto</label>
+                                <input type="text" id="input-topico" required placeholder="Ex: Eletrodinâmica, Logaritmos, Geometria Analítica"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm transition">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="input-data" class="block text-sm font-medium text-slate-700 mb-1">Data</label>
+                                    <input type="date" id="input-data" required
+                                        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm transition">
+                                </div>
+                                <div>
+                                    <label for="input-horario" class="block text-sm font-medium text-slate-700 mb-1">Horário</label>
+                                    <input type="time" id="input-horario" required
+                                        class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm transition">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label for="input-obs" class="block text-sm font-medium text-slate-700 mb-1">Observações / Dúvidas Específicas</label>
+                                <textarea id="input-obs" rows="3" placeholder="Ex: Preciso revisar a lista 3 de circuitos mistos..."
+                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm transition resize-none"></textarea>
+                            </div>
+
+                            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                                <i data-lucide="send" class="w-4 h-4 text-amber-400"></i>
+                                Solicitar Agendamento (Pendente)
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Lista de Agendamentos do Aluno (Coluna Direita) -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-navy-900 flex items-center gap-2">
+                            <i data-lucide="calendar-clock" class="w-5 h-5 text-navy-900"></i>
+                            Minhas Solicitações
+                        </h3>
+                        <span id="aluno-count-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">0 agendamentos</span>
+                    </div>
+
+                    <div id="aluno-agendamentos-list" class="space-y-4">
+                        <!-- Cards injetados via JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEÇÃO 3: PAINEL DO MENTOR (Logado como Mentor) -->
+        <div id="view-mentor" class="hidden space-y-8 animate-fade-in">
+            <!-- Cabeçalho do Painel -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-navy-900 text-amber-400 flex items-center justify-center font-bold">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-navy-900">Painel Administrativo do Mentor</h2>
+                        <p class="text-xs text-slate-500">Gerencie aprovações, sugira novos horários e confirme via WhatsApp</p>
+                    </div>
+                </div>
+                <button onclick="switchDemoRole('aluno')" class="text-xs font-semibold px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    Testar Visão do Aluno
+                </button>
+            </div>
+
+            <!-- Métricas Rápidas -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div class="bg-white rounded-2xl p-5 shadow-md border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500">Total de Aulas</p>
+                        <p id="metric-total" class="text-3xl font-extrabold text-navy-900 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-slate-100 text-navy-900 flex items-center justify-center">
+                        <i data-lucide="layers" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-md border border-amber-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-amber-700">Pendentes</p>
+                        <p id="metric-pendentes" class="text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="clock" class="w-6 h-6"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 shadow-md border border-emerald-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-emerald-700">Confirmadas</p>
+                        <p id="metric-confirmadas" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros e Lista do Mentor -->
+            <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="text-lg font-bold text-navy-900">Solicitações e Agenda</h3>
+                    <div class="flex gap-2 bg-slate-200/70 p-1 rounded-xl">
+                        <button onclick="setMentorFilter('todos')" id="filter-todos" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm transition">Todos</button>
+                        <button onclick="setMentorFilter('Pendente')" id="filter-Pendente" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy-900 transition">Pendentes</button>
+                        <button onclick="setMentorFilter('Confirmado')" id="filter-Confirmado" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy-900 transition">Confirmados</button>
+                    </div>
+                </div>
+
+                <div id="mentor-agendamentos-list" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Cards injetados via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Rodapé Institucional -->
+    <footer class="bg-navy-950 text-slate-400 border-t border-navy-800 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center">
+            <p class="text-sm font-medium text-slate-200">Mentoria Exata — Acompanhamento e performance em Física e Matemática</p>
+            <p class="text-xs text-slate-500 mt-2">© 2026 Mentoria Exata 3.0. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Modal de Autenticação (Login / Cadastro) -->
+    <div id="modal-auth" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 animate-fade-in relative">
+            <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="text-center mb-6">
+                <div class="w-12 h-12 rounded-xl bg-navy-900 text-amber-400 flex items-center justify-center mx-auto mb-3 shadow-md">
+                    <i data-lucide="lock" class="w-6 h-6"></i>
+                </div>
+                <h3 id="auth-modal-title" class="text-xl font-bold text-navy-900">Acessar Mentoria Exata 3.0</h3>
+                <p class="text-sm text-slate-500 mt-1">Entre com suas credenciais ou teste instantaneamente</p>
+            </div>
+
+            <!-- Seletor de Modo (Login / Cadastro) -->
+            <div class="flex rounded-xl bg-slate-100 p-1 mb-5">
+                <button type="button" id="tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-navy-900 shadow-sm transition">Entrar</button>
+                <button type="button" id="tab-register" onclick="setAuthMode('register')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-navy-900 transition">Cadastrar</button>
+            </div>
+
+            <form id="form-auth" class="space-y-4">
+                <div id="field-nome" class="hidden">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Nome Completo</label>
+                    <input type="text" id="auth-nome" placeholder="Seu nome" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">E-mail</label>
+                    <input type="email" id="auth-email" required placeholder="seu@email.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Senha</label>
+                    <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Perfil de Acesso</label>
+                    <select id="auth-role" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-amber-500 outline-none text-sm bg-white">
+                        <option value="aluno">Aluno</option>
+                        <option value="mentor">Mentor (Administrador)</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="btn-auth-submit" class="w-full py-3 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm transition shadow-lg">
+                    Entrar no Portal
+                </button>
+            </form>
+
+            <!-- Acesso Rápido Demo -->
+            <div class="mt-5 pt-5 border-t border-slate-200">
+                <p class="text-xs text-center text-slate-500 mb-3">Acesso rápido para demonstração imediata:</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="quickDemoLogin('aluno')" class="py-2 px-3 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+                        Demo Aluno
+                    </button>
+                    <button type="button" onclick="quickDemoLogin('mentor')" class="py-2 px-3 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-900 transition">
+                        Demo Mentor
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Sugerir Novo Horário (Mentor) -->
+    <div id="modal-sugerir" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
+            <h3 class="text-lg font-bold text-navy-900 mb-1">Sugerir Novo Horário</h3>
+            <p class="text-xs text-slate-500 mb-4">O status será atualizado e você poderá enviar a proposta via WhatsApp.</p>
+            <form id="form-sugerir" class="space-y-4">
+                <input type="hidden" id="sugerir-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Nova Data</label>
+                        <input type="date" id="sugerir-data" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Novo Horário</label>
+                        <input type="time" id="sugerir-horario" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+                <div class="flex gap-3 justify-end pt-2">
+                    <button type="button" onclick="closeSugerirModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-navy-950">Salvar Sugestão</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Script Principal (Firebase + Lógica de Negócio) -->
+    <script type="module">
+        // Importações Firebase CDN
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, updateDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuração do Número de WhatsApp do Mentor (Substitua pelo seu número real com DDI + DDD)
+        const MENTOR_WHATSAPP = "5567999999999";
+
+        // Estado Global da Aplicação
+        let state = {
+            user: null, // { uid, nome, email, role }
+            agendamentos: [],
+            authMode: 'login',
+            mentorFilter: 'todos',
+            usingFirestore: false
+        };
+
+        // Referências Firebase
+        let db = null;
+        let auth = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'mentoria-exata-3';
+
+        // Dados iniciais de demonstração (para exibição imediata caso o Firestore não esteja configurado)
+        const demoSeedData = [
+            {
+                id: 'demo-1',
+                alunoNome: 'Lucas Mendes',
+                alunoEmail: 'lucas@exemplo.com',
+                disciplina: 'Física',
+                topico: 'Eletrodinâmica — Associação de Resistores',
+                data: '2026-12-28',
+                horario: '14:30',
+                observacoes: 'Dúvida na questão 7 da lista sobre ponte de Wheatstone.',
+                status: 'Pendente',
+                createdAt: Date.now() - 3600000
+            },
+            {
+                id: 'demo-2',
+                alunoNome: 'Mariana Silva',
+                alunoEmail: 'mariana@exemplo.com',
+                disciplina: 'Matemática',
+                topico: 'Logaritmos e Funções Exponenciais',
+                data: '2026-12-29',
+                horario: '16:00',
+                observacoes: 'Revisão para o simulado do final de semana.',
+                status: 'Confirmado',
+                createdAt: Date.now() - 7200000
+            }
+        ];
+
+        // Inicialização do Ambiente
+        async function initApp() {
+            // Define data mínima como hoje nos inputs de data
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('input-data').value = today;
+            document.getElementById('input-data').min = today;
+
+            // Tenta inicializar Firebase se a variável global __firebase_config estiver presente
+            if (typeof __firebase_config !== 'undefined') {
+                try {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    state.usingFirestore = true;
+                    updateDbBadge(true);
+                    listenToFirestore();
+                } catch (err) {
+                    console.warn("Firebase não pôde ser inicializado. Usando modo local de demonstração.", err);
+                    initDemoMode();
+                }
+            } else {
+                initDemoMode();
+            }
+
+            lucide.createIcons();
+        }
+
+        function initDemoMode() {
+            state.usingFirestore = false;
+            state.agendamentos = [...demoSeedData];
+            updateDbBadge(false);
+        }
+
+        function updateDbBadge(isOnline) {
+            const badge = document.getElementById('db-status-badge');
+            if (!badge) return;
+            if (isOnline) {
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online (Firestore)`;
+            } else {
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Modo Demo`;
+            }
+        }
+
+        // Sincronização em tempo real com Firestore (Seguindo Regras Estritas de Caminho)
+        function listenToFirestore() {
+            if (!db || !auth.currentUser) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'agendamentos');
+            onSnapshot(colRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach((docSnap) => {
+                    items.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // Ordena em memória por data de criação decrescente
+                state.agendamentos = items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderCurrentView();
+            }, (error) => {
+                console.error("Erro ao escutar Firestore:", error);
+                showToast("Erro ao sincronizar dados online.", "error");
+            });
+        }
+
+        // --- FUNÇÕES DE UI & AUTENTICAÇÃO ---
+
+        window.openAuthModal = (mode = 'login', role = 'aluno') => {
+            setAuthMode(mode);
+            document.getElementById('auth-role').value = role;
+            document.getElementById('modal-auth').classList.remove('hidden');
+        };
+
+        window.closeAuthModal = () => {
+            document.getElementById('modal-auth').classList.add('hidden');
+        };
+
+        window.setAuthMode = (mode) => {
+            state.authMode = mode;
+            const isRegister = mode === 'register';
+            document.getElementById('field-nome').classList.toggle('hidden', !isRegister);
+            document.getElementById('btn-auth-submit').textContent = isRegister ? 'Criar Conta e Acessar' : 'Entrar no Portal';
+            document.getElementById('tab-login').className = !isRegister
+                ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-navy-900 shadow-sm transition'
+                : 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-navy-900 transition';
+            document.getElementById('tab-register').className = isRegister
+                ? 'flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-navy-900 shadow-sm transition'
+                : 'flex-1 py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-navy-900 transition';
+        };
+
+        window.quickDemoLogin = (role) => {
+            state.user = {
+                uid: auth?.currentUser?.uid || 'demo-user-' + role,
+                nome: role === 'mentor' ? 'Prof. Mentor Exata' : 'Lucas Mendes',
+                email: role === 'mentor' ? 'mentor@mentoriaexata.com' : 'lucas@exemplo.com',
+                role: role
+            };
+            closeAuthModal();
+            updateAuthUI();
+            showToast(`Bem-vindo(a), ${state.user.nome}!`, 'success');
+        };
+
+        window.switchDemoRole = (newRole) => {
+            if (!state.user) return;
+            state.user.role = newRole;
+            state.user.nome = newRole === 'mentor' ? 'Prof. Mentor Exata' : 'Lucas Mendes';
+            updateAuthUI();
+            showToast(`Alternado para visão de ${newRole === 'mentor' ? 'Mentor' : 'Aluno'}.`, 'info');
+        };
+
+        document.getElementById('form-auth').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const nomeInput = document.getElementById('auth-nome').value.trim();
+            const role = document.getElementById('auth-role').value;
+            const nome = nomeInput || email.split('@')[0];
+
+            state.user = {
+                uid: auth?.currentUser?.uid || 'user-' + Date.now(),
+                nome: nome.charAt(0).toUpperCase() + nome.slice(1),
+                email,
+                role
+            };
+
+            closeAuthModal();
+            updateAuthUI();
+            showToast(`Acesso realizado como ${state.user.role === 'mentor' ? 'Mentor' : 'Aluno'}!`, 'success');
+        });
+
+        document.getElementById('btn-open-auth').addEventListener('click', () => openAuthModal('login', 'aluno'));
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            state.user = null;
+            updateAuthUI();
+            showToast('Você saiu da sua conta.', 'info');
+        });
+
+        function updateAuthUI() {
+            const isLogged = !!state.user;
+            document.getElementById('btn-open-auth').classList.toggle('hidden', isLogged);
+            document.getElementById('user-header-info').classList.toggle('hidden', !isLogged);
+            document.getElementById('view-landing').classList.toggle('hidden', isLogged);
+
+            if (isLogged) {
+                document.getElementById('header-user-name').textContent = state.user.nome;
+                document.getElementById('header-user-role').textContent = state.user.role;
+                renderCurrentView();
+            } else {
+                document.getElementById('view-aluno').classList.add('hidden');
+                document.getElementById('view-mentor').classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function renderCurrentView() {
+            if (!state.user) return;
+            const isMentor = state.user.role === 'mentor';
+            document.getElementById('view-aluno').classList.toggle('hidden', isMentor);
+            document.getElementById('view-mentor').classList.toggle('hidden', !isMentor);
+
+            if (isMentor) {
+                renderMentorView();
+            } else {
+                renderAlunoView();
+            }
+            lucide.createIcons();
+        }
+
+        // --- LÓGICA DE AGENDAMENTO ---
+
+        document.getElementById('form-agendamento').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!state.user) return;
+
+            const disciplina = document.querySelector('input[name="disciplina"]:checked').value;
+            const topico = document.getElementById('input-topico').value.trim();
+            const data = document.getElementById('input-data').value;
+            const horario = document.getElementById('input-horario').value;
+            const observacoes = document.getElementById('input-obs').value.trim();
+
+            const novoAgendamento = {
+                alunoNome: state.user.nome,
+                alunoEmail: state.user.email,
+                disciplina,
+                topico,
+                data,
+                horario,
+                observacoes: observacoes || 'Sem observações adicionais.',
+                status: 'Pendente',
+                createdAt: Date.now()
+            };
+
+            if (state.usingFirestore && db) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'agendamentos');
+                    await addDoc(colRef, novoAgendamento);
+                    showToast('Solicitação enviada com sucesso!', 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Erro ao salvar no banco de dados.', 'error');
+                }
+            } else {
+                novoAgendamento.id = 'demo-' + Date.now();
+                state.agendamentos.unshift(novoAgendamento);
+                renderAlunoView();
+                showToast('Solicitação registrada (Modo Demo)!', 'success');
+            }
+
+            e.target.reset();
+            document.getElementById('input-data').value = new Date().toISOString().split('T')[0];
+        });
+
+        window.updateStatus = async (id, novoStatus) => {
+            if (state.usingFirestore && db) {
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'agendamentos', id);
+                    await updateDoc(docRef, { status: novoStatus });
+                    showToast(`Agendamento marcado como "${novoStatus}".`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Erro ao atualizar status.', 'error');
+                }
+            } else {
+                const item = state.agendamentos.find(a => a.id === id);
+                if (item) item.status = novoStatus;
+                renderMentorView();
+                showToast(`Status alterado para "${novoStatus}".`, 'success');
+            }
+        };
+
+        // --- MODAL SUGERIR HORÁRIO ---
+        window.openSugerirModal = (id, dataAtual, horarioAtual) => {
+            document.getElementById('sugerir-id').value = id;
+            document.getElementById('sugerir-data').value = dataAtual;
+            document.getElementById('sugerir-horario').value = horarioAtual;
+            document.getElementById('modal-sugerir').classList.remove('hidden');
+        };
+
+        window.closeSugerirModal = () => {
+            document.getElementById('modal-sugerir').classList.add('hidden');
+        };
+
+        document.getElementById('form-sugerir').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('sugerir-id').value;
+            const novaData = document.getElementById('sugerir-data').value;
+            const novoHorario = document.getElementById('sugerir-horario').value;
+
+            if (state.usingFirestore && db) {
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'agendamentos', id);
+                    await updateDoc(docRef, { data: novaData, horario: novoHorario, status: 'Novo Horário Sugerido' });
+                } catch (err) {
+                    console.error(err);
+                }
+            } else {
+                const item = state.agendamentos.find(a => a.id === id);
+                if (item) {
+                    item.data = novaData;
+                    item.horario = novoHorario;
+                    item.status = 'Novo Horário Sugerido';
+                }
+                renderMentorView();
+            }
+            closeSugerirModal();
+            showToast('Novo horário salvo! Clique em WhatsApp para avisar o aluno.', 'success');
+        });
+
+        // --- INTEGRAÇÃO WHATSAPP SEMI-AUTOMÁTICA ---
+        function generateWhatsAppLink(item, isMentorAction = false) {
+            const dataFormatada = item.data.split('-').reverse().join('/');
+            let mensagem = '';
+
+            if (isMentorAction) {
+                mensagem = `*Mentoria Exata 3.0 — Atualização de Agendamento*\n\n` +
+                           `Olá, *${item.alunoNome}*!\n` +
+                           `Sua solicitação de mentoria foi atualizada:\n\n` +
+                           `📚 *Disciplina:* ${item.disciplina}\n` +
+                           `📝 *Tópico:* ${item.topico}\n` +
+                           `📅 *Data:* ${dataFormatada}\n` +
+                           `⏰ *Horário:* ${item.horario}\n` +
+                           `📌 *Status:* ${item.status}\n\n` +
+                           `Qualquer dúvida, estou à disposição!`;
+            } else {
+                mensagem = `*Mentoria Exata 3.0 — Nova Solicitação*\n\n` +
+                           `Olá! Acabei de solicitar uma mentoria pelo portal:\n\n` +
+                           `👤 *Aluno:* ${item.alunoNome}\n` +
+                           `📚 *Disciplina:* ${item.disciplina}\n` +
+                           `📝 *Tópico:* ${item.topico}\n` +
+                           `📅 *Data:* ${dataFormatada}\n` +
+                           `⏰ *Horário:* ${item.horario}\n` +
+                           `📌 *Status:* ${item.status}\n` +
+                           `💬 *Obs:* ${item.observacoes}`;
+            }
+
+            return `https://wa.me/${MENTOR_WHATSAPP}?text=${encodeURIComponent(mensagem)}`;
+        }
+
+        // --- RENDERIZAÇÃO DE CARDS ---
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'Confirmado':
+                    return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200"><i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Confirmado</span>`;
+                case 'Recusado':
+                    return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i> Recusado</span>`;
+                case 'Novo Horário Sugerido':
+                    return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200"><i data-lucide="calendar-sync" class="w-3.5 h-3.5"></i> Sugestão de Horário</span>`;
+                default:
+                    return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Pendente</span>`;
+            }
+        }
+
+        function renderAlunoView() {
+            const container = document.getElementById('aluno-agendamentos-list');
+            const badge = document.getElementById('aluno-count-badge');
+            badge.textContent = `${state.agendamentos.length} agendamento${state.agendamentos.length !== 1 ? 's' : ''}`;
+
+            if (state.agendamentos.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <i data-lucide="calendar-x" class="w-10 h-10 text-slate-400 mx-auto mb-3"></i>
+                        <p class="text-slate-600 font-medium">Nenhum agendamento solicitado ainda.</p>
+                        <p class="text-xs text-slate-400 mt-1">Preencha o formulário ao lado para agendar sua primeira mentoria.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = state.agendamentos.map(item => {
+                const dataBR = item.data.split('-').reverse().join('/');
+                const waUrl = generateWhatsAppLink(item, false);
+                return `
+                    <div class="bg-white rounded-2xl p-5 shadow-md border border-slate-200 hover:border-slate-300 transition">
+                        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-600">${item.disciplina}</span>
+                                <h4 class="text-base font-bold text-navy-900 mt-0.5">${item.topico}</h4>
+                            </div>
+                            ${getStatusBadge(item.status)}
+                        </div>
+                        <div class="flex flex-wrap gap-4 text-xs text-slate-600 mb-3 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <span class="flex items-center gap-1.5 font-medium"><i data-lucide="calendar" class="w-4 h-4 text-navy-900"></i> ${dataBR}</span>
+                            <span class="flex items-center gap-1.5 font-medium"><i data-lucide="clock" class="w-4 h-4 text-navy-900"></i> ${item.horario}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-4 leading-relaxed"><strong>Obs:</strong> ${item.observacoes}</p>
+                        <div class="flex justify-end border-t border-slate-100 pt-3">
+                            <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                               class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
+                                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                Enviar via WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        window.setMentorFilter = (filter) => {
+            state.mentorFilter = filter;
+            ['todos', 'Pendente', 'Confirmado'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                btn.className = f === filter
+                    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm transition'
+                    : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-navy-900 transition';
+            });
+            renderMentorView();
+        };
+
+        function renderMentorView() {
+            const total = state.agendamentos.length;
+            const pendentes = state.agendamentos.filter(a => a.status === 'Pendente').length;
+            const confirmadas = state.agendamentos.filter(a => a.status === 'Confirmado').length;
+
+            document.getElementById('metric-total').textContent = total;
+            document.getElementById('metric-pendentes').textContent = pendentes;
+            document.getElementById('metric-confirmadas').textContent = confirmadas;
+
+            const filtered = state.mentorFilter === 'todos'
+                ? state.agendamentos
+                : state.agendamentos.filter(a => a.status === state.mentorFilter);
+
+            const container = document.getElementById('mentor-agendamentos-list');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="md:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+                        <p class="text-slate-500 text-sm">Nenhum agendamento encontrado para este filtro.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const dataBR = item.data.split('-').reverse().join('/');
+                const waUrl = generateWhatsAppLink(item, true);
+                return `
+                    <div class="bg-white rounded-2xl p-5 shadow-md border border-slate-200 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-500 flex items-center gap-1">
+                                        <i data-lucide="user" class="w-3.5 h-3.5 text-amber-500"></i> ${item.alunoNome}
+                                    </p>
+                                    <h4 class="text-base font-bold text-navy-900 mt-1">${item.disciplina}: ${item.topico}</h4>
+                                </div>
+                                ${getStatusBadge(item.status)}
+                            </div>
+
+                            <div class="flex flex-wrap gap-3 text-xs text-slate-600 my-3 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+                                <span class="flex items-center gap-1.5 font-medium"><i data-lucide="calendar" class="w-3.5 h-3.5 text-navy-900"></i> ${dataBR}</span>
+                                <span class="flex items-center gap-1.5 font-medium"><i data-lucide="clock" class="w-3.5 h-3.5 text-navy-900"></i> ${item.horario}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mb-4"><strong>Obs:</strong> ${item.observacoes}</p>
+                        </div>
+
+                        <div class="space-y-2 border-t border-slate-100 pt-3">
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="updateStatus('${item.id}', 'Confirmado')"
+                                    class="py-1.5 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition flex items-center justify-center gap-1">
+                                    <i data-lucide="check" class="w-3.5 h-3.5"></i> Aprovar
+                                </button>
+                                <button onclick="updateStatus('${item.id}', 'Recusado')"
+                                    class="py-1.5 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition flex items-center justify-center gap-1">
+                                    <i data-lucide="x" class="w-3.5 h-3.5"></i> Recusar
+                                </button>
+                                <button onclick="openSugerirModal('${item.id}', '${item.data}', '${item.horario}')"
+                                    class="py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold transition flex items-center justify-center gap-1">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i> Horário
+                                </button>
+                            </div>
+                            <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                               class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
+                                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                Confirmar / Avisar no WhatsApp
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // Sistema de Notificação Toast
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+                error: 'bg-rose-900 text-rose-50 border-rose-700',
+                info: 'bg-navy-900 text-white border-navy-700'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-sm font-medium animate-fade-in flex items-center gap-2 ${colors[type] || colors.info}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        // Inicializa ao carregar a janela
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
